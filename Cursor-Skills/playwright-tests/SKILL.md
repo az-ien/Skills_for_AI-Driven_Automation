@@ -1,6 +1,6 @@
 ---
 name: playwright-tests
-description: "Create and run tests in Playwright with TypeScript. Use whenever the user asks to test, check, recheck, or verify a live site or an API. Every test is a TypeScript Playwright Test. Create the Playwright TypeScript setup when the project does not have one, then run the tests. Full coverage comes before any reverify. After every run, show the HTML report Playwright writes at playwright-report/index.html. Do this without waiting for the user to ask for TypeScript, the setup, or the HTML report. Read every child markdown file in this folder whose opening matches the request. A child inherits this skill."
+description: "Create and run tests in Playwright with TypeScript. Use whenever the user asks to test, check, recheck, or verify a live site or an API. Every test is a TypeScript Playwright Test. Create the Playwright TypeScript setup when the project does not have one, then run the tests. Full coverage comes before any reverify. After every run, pack playwright-report/index.html so a saved copy still shows the tests and its attachment links download, then show that file. Do this without waiting for the user to ask for TypeScript, the setup, or the HTML report. Read every child markdown file in this folder whose opening matches the request. A child inherits this skill."
 ---
 
 # Tests
@@ -32,18 +32,28 @@ A child inherits by living in this folder and starting with: "This child uses th
 ## Playwright setup, before the run
 
 1. Before writing the checks, look for `package.json`, `playwright.config.ts`, and `@playwright/test`.
-2. When any of those is missing, create the TypeScript Playwright setup first. Add a `package.json` with `@playwright/test` and a test script that runs `playwright test`. Add `playwright.config.ts` with the built-in HTML reporter, `outputFolder` set to `playwright-report`, `retries` set to `2`, Chromium, headless, and `--no-sandbox`. Add the TypeScript config the tests need.
+2. When any of those is missing, create the TypeScript Playwright setup first. Add a `package.json` with `@playwright/test` and a test script that runs `playwright test` and then `node scripts/embed-report.mjs`, even when tests fail. Keep Playwright's exit code when the pack step succeeds. Add `playwright.config.ts` with the built-in HTML reporter, `outputFolder` set to `playwright-report`, `retries` set to `2`, Chromium, headless, and `--no-sandbox`. Add the TypeScript config the tests need. Add `scripts/embed-report.mjs` as described under The report file.
 3. Install the dependencies and Chromium with `npm install` and `npx playwright install chromium`.
-4. When the setup is already there, keep it. Make sure the HTML reporter still writes `playwright-report` and `retries` is `2`.
-5. Write every check as a `.ts` file, then run `npx playwright test`.
+4. When the setup is already there, keep it. Make sure the HTML reporter still writes `playwright-report` and `retries` is `2`. When `scripts/embed-report.mjs` or the pack step in the test script is missing, add it.
+5. Write every check as a `.ts` file, then run the tests and pack the report, as described under The report file.
 
 ## How to run a test
 
-1. Write every check in TypeScript and run it with Playwright Test (`npx playwright test`) and the built-in HTML reporter. Set `reporter` to `html` and `outputFolder` to `playwright-report`. Use Chromium, headless, with `--no-sandbox`.
+1. Write every check in TypeScript and run it with Playwright Test (`npx playwright test`) and the built-in HTML reporter. Set `reporter` to `html` and `outputFolder` to `playwright-report`. Use Chromium, headless, with `--no-sandbox`. Then pack the report, as described under The report file, before showing it.
 2. For a live site, open the page, click through to the screen under test, and wait until that content is visible. Measure what the browser rendered: element size, position, computed style, and visible text. A gap, width, color, or tooltip counts only after Playwright has displayed the page. For an export or download, click that button in Playwright, then read the file that click returns. Hover a photo or control and read the tooltip that appears. Compare the page and the exported file for the same item. Take screenshots from the same test.
 3. For an API, call each endpoint from the Playwright test with Playwright’s `request` fixture, using the method, path, and parameters from the contract. Check the status code and the response body against the contract.
 
+## The report file
+
 Playwright writes its own report at `playwright-report/index.html`. Do not write a second HTML results page.
+
+After every run, including a run where tests fail, pack that file before showing it. Run `node scripts/embed-report.mjs`. When that script is missing, add it. Point the `npm test` script at `playwright test` followed by that command, and keep Playwright's exit code when the pack step succeeds.
+
+The pack step rewrites `playwright-report/index.html` and does three things:
+
+1. Remove the statement that deletes the element `playwrightReportBase64`. The open page reads the results from that element and then deletes it, so a browser save of the open page would open with no tests.
+2. Read every file in `playwright-report/data` and store those bytes inside `index.html`.
+3. Point each screenshot and attachment link at those stored bytes. A click builds the file in the browser and downloads it. This works when `index.html` is opened directly, and a saved copy of that page still shows the tests and downloads the files without the `data` folder.
 
 ## Flaky tests and healing
 
@@ -82,6 +92,6 @@ Show this on every test request.
 
 - That Playwright ran the TypeScript checks
 - The full-coverage result
-- Open `playwright-report/index.html` in the chat and attach that file so the user can open the report from the message. Attach the rest of the `playwright-report` folder with it, because the page loads those files. Do not stop at naming the path.
+- Open `playwright-report/index.html` in the chat and attach that file so the user can open the report from the message. The results and the attachment files are inside that file. Do not stop at naming the path.
 - Each flaky test, the old locator, the new locator, and whether it was healed or left failed as a product bug
 - If a reverify was requested, the sample and its result, kept separate from the full-coverage result in that same report
